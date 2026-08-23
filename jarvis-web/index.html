@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>J.A.R.V.I.S - Stark Industries HUD</title>
+    <!-- Sci-fi Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/style.css">
+  </head>
+  <body>
+    <!-- Background Grid / Scanlines -->
+    <div class="scanlines"></div>
+    <div class="grid-bg"></div>
+
+    <div class="hud-wrapper">
+      
+      <!-- HEADER -->
+      <header class="hud-header">
+        <div class="brand">
+          <h1>STARK INDUSTRIES</h1>
+          <p class="subtitle">J.A.R.V.I.S. TACTICAL INTERFACE V2.0</p>
+        </div>
+        <div class="top-controls">
+          <div class="hud-data-small">SYSTEM: <span class="cyan-text">ONLINE</span></div>
+          <button id="settings-btn" class="hud-btn" aria-label="Settings">
+            <i class="fa-solid fa-sliders"></i> OVERRIDE
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN HUD AREA -->
+      <div class="hud-main">
+        
+        <!-- LEFT PANEL (Data & Metrics) -->
+        <aside class="hud-left-panel">
+          <div class="hud-box">
+            <h2 class="box-title">ENVIRONMENT</h2>
+            <div class="time-display" id="clock-display">00:00:00</div>
+            <div class="date-display" id="date-display">YYYY.MM.DD</div>
+          </div>
+
+          <div class="hud-box">
+            <h2 class="box-title">CORE DIAGNOSTICS</h2>
+            <div class="metric-row">
+              <span>CPU</span>
+              <div class="bar-container"><div class="bar-fill" style="width: 78%; animation: pulse-bar 2s infinite alternate;"></div></div>
+              <span>78%</span>
+            </div>
+            <div class="metric-row">
+              <span>MEM</span>
+              <div class="bar-container"><div class="bar-fill" style="width: 45%; animation: pulse-bar 3s infinite alternate-reverse;"></div></div>
+              <span>45%</span>
+            </div>
+            <div class="metric-row">
+              <span>NET</span>
+              <div class="bar-container"><div class="bar-fill" style="width: 92%;"></div></div>
+              <span>92%</span>
+            </div>
+          </div>
+          
+          <!-- Decorative Circular Chart -->
+          <div class="hud-box circular-chart-box">
+            <div class="circle-chart">
+               <div class="inner-circle">42%</div>
+               <svg viewBox="0 0 36 36" class="circular-svg">
+                 <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                 <path class="circle-fill" stroke-dasharray="42, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+               </svg>
+            </div>
+          </div>
+        </aside>
+
+        <!-- CENTER PANEL (Arc Reactor) -->
+        <section class="hud-center-panel">
+          <div class="arc-reactor">
+            <div class="ring ring-outer"></div>
+            <div class="ring ring-middle"></div>
+            <div class="ring ring-inner">
+               <div class="core-glow"></div>
+            </div>
+            <div class="reactor-spokes">
+               <div class="spoke"></div>
+               <div class="spoke"></div>
+               <div class="spoke"></div>
+            </div>
+          </div>
+          <div class="center-target">
+            <div class="target-crosshair"></div>
+          </div>
+        </section>
+
+        <!-- RIGHT PANEL (Comm Link / Chat) -->
+        <aside class="hud-right-panel">
+          <div class="hud-box chat-box">
+            <h2 class="box-title">COMMUNICATIONS LINK</h2>
+            <main id="chat-container" class="chat-container">
+              <div class="message system-message">
+                <div class="bubble">> SYSTEM INITIALIZED. WAITING FOR DIRECTIVE.</div>
+              </div>
+            </main>
+            
+            <footer class="input-area">
+              <div id="status-indicator" class="status-indicator">STATUS: IDLE</div>
+              <div class="input-wrapper">
+                <button id="mic-btn" class="hud-icon-btn" aria-label="Microphone">
+                  <i class="fa-solid fa-microphone"></i>
+                </button>
+                <input type="text" id="text-input" placeholder="ENTER COMMAND..." autocomplete="off" />
+                <button id="send-btn" class="hud-icon-btn send" aria-label="Send">
+                  <i class="fa-solid fa-terminal"></i>
+                </button>
+              </div>
+            </footer>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+
+    <!-- Settings Modal (HUD Style) -->
+    <div id="settings-modal" class="modal">
+      <div class="modal-content hud-modal">
+        <div class="modal-header">
+          <h2>SYSTEM OVERRIDE</h2>
+          <button id="close-settings" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="api-key">GROQ UPLINK KEY</label>
+            <input type="password" id="api-key" placeholder="gsk_..." />
+          </div>
+          <div class="form-group">
+            <label for="ai-model">NEURAL NETWORK MODEL</label>
+            <select id="ai-model">
+              <option value="qwen/qwen3.6-27b">Qwen 3.6 27B</option>
+              <option value="openai/gpt-oss-20b">GPT OSS 20B</option>
+              <option value="openai/gpt-oss-120b">GPT OSS 120B</option>
+              <option value="groq/compound">Groq Compound</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="system-prompt">CORE DIRECTIVES</label>
+            <textarea id="system-prompt" rows="3">You are J.A.R.V.I.S, an advanced AI assistant. You are highly capable, concise, and helpful. Always address the user politely.</textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="save-settings" class="hud-btn primary-btn">APPLY PROTOCOLS</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

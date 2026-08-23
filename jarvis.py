@@ -21,9 +21,10 @@ from config import (
 )
 
 MEMORY_FILE  = "memory.json"
-PIPER_EXE    = r"C:\JARVIS\piper\piper.exe"
-VOICE_MODEL  = r"C:\JARVIS\voice\jarvis-medium.onnx"
-VOICE_CONFIG = r"C:\JARVIS\voice\jarvis-medium.onnx.json"
+SCRIPT_DIR   = os.path.dirname(os.path.abspath(__file__))
+PIPER_EXE    = os.path.join(SCRIPT_DIR, "piper", "piper.exe")
+VOICE_MODEL  = os.path.join(SCRIPT_DIR, "voice", "jarvis-medium.onnx")
+VOICE_CONFIG = os.path.join(SCRIPT_DIR, "voice", "jarvis-medium.onnx.json")
 
 USE_PIPER = os.path.exists(PIPER_EXE) and os.path.exists(VOICE_MODEL)
 
@@ -112,7 +113,7 @@ def record_audio(duration=None, silence_timeout=None):
     Returns numpy float32 array at 16kHz, or None if nothing was heard.
     """
     CHUNK          = 1024
-    SILENCE_THRESH = 0.01     # RMS below this = silence
+    SILENCE_THRESH = 0.03     # Diubah dari 0.01 ke 0.03 untuk menghindari noise (suara kipas/statis)
     MIN_SPEECH_SEC = 0.4      # ignore recordings shorter than this
     max_silence    = silence_timeout or MIC_PAUSE_THRESHOLD
     max_duration   = duration or MIC_LISTEN_TIMEOUT

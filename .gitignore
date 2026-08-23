@@ -31,3 +31,9 @@ $RECYCLE.BIN/
 
 # Logs
 *.log
+
+# Web Dependencies
+jarvis-web/node_modules/
+
+# Server Temps
+temp_audio/

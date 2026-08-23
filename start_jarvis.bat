@@ -1,7 +1,7 @@
  
 @echo off
 title JARVIS - Local AI Assistant
-cd /d C:\JARVIS
+cd /d "%~dp0"
 call venv\Scripts\activate
 echo.
 echo  Starting JARVIS...
