@@ -132,14 +132,17 @@ body {
   flex: 1;
   gap: 20px;
   overflow: hidden;
+  min-height: 0;
 }
 
 /* Side Panels */
 .hud-left-panel, .hud-right-panel {
-  width: 300px;
+  width: 320px;
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-height: 0;
+  height: 100%;
 }
 
 .hud-box {
@@ -345,22 +348,49 @@ body {
   flex: 1;
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.chat-box .box-title {
+  flex-shrink: 0;
 }
 
 .chat-container {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding-right: 10px;
-  margin-bottom: 15px;
+  overflow-x: hidden;
+  padding-right: 8px;
+  margin-bottom: 12px;
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 12px;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hud-cyan) rgba(0, 229, 255, 0.05);
 }
+
 .chat-container::-webkit-scrollbar {
-  width: 4px;
+  width: 6px;
+}
+.chat-container::-webkit-scrollbar-track {
+  background: rgba(0, 229, 255, 0.05);
+  border-radius: 3px;
 }
 .chat-container::-webkit-scrollbar-thumb {
-  background: var(--hud-cyan-dim);
+  background: var(--hud-cyan);
+  border-radius: 3px;
+  box-shadow: 0 0 6px var(--hud-cyan);
+}
+.chat-container::-webkit-scrollbar-thumb:hover {
+  background: #fff;
+  box-shadow: 0 0 10px #fff;
+}
+
+.input-area {
+  flex-shrink: 0;
 }
 
 .message {
@@ -483,6 +513,12 @@ body {
   outline: none;
 }
 .form-group select option { background: #000; }
+.form-group small {
+  display: block;
+  font-size: 0.7rem;
+  color: rgba(0, 229, 255, 0.6);
+  margin-top: 4px;
+}
 .close-btn {
   background: none; border: none; color: var(--hud-cyan); font-size: 1.2rem; cursor: pointer;
 }

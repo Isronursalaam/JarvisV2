@@ -4,6 +4,7 @@ import os
 import subprocess
 import tempfile
 import uuid
+import time
 
 app = Flask(__name__)
 CORS(app)
@@ -56,6 +57,52 @@ def tts():
 
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+# Live events queue for OBS / Web HUD integration
+live_events = []
+
+@app.route('/api/live_chat/clear', methods=['POST', 'GET'])
+def api_live_chat_clear():
+    global live_events
+    live_events = []
+    return jsonify({"status": "cleared"})
+
+@app.route('/api/live_chat', methods=['GET', 'POST'])
+def api_live_chat():
+    global live_events
+    if request.method == 'POST':
+        data = request.json or {}
+        event_id = data.get("id") or str(uuid.uuid4())
+        user = data.get("user", "Viewer")
+        comment = data.get("comment", "")
+        reply = data.get("reply", "")
+        event_type = data.get("type", "comment")
+        
+        # Deduplication: cek apakah komentar sama sudah masuk dalam 10 detik terakhir
+        now = time.time()
+        is_duplicate = any(
+            e["user"] == user and e["comment"] == comment and (now - e["timestamp"] < 10)
+            for e in live_events
+        )
+        if is_duplicate:
+            return jsonify({"status": "duplicate_ignored"})
+
+        event = {
+            "id": event_id,
+            "timestamp": now,
+            "user": user,
+            "comment": comment,
+            "reply": reply,
+            "type": event_type
+        }
+        live_events.append(event)
+        if len(live_events) > 30:
+            live_events = live_events[-30:]
+        return jsonify({"status": "ok", "event": event})
+    
+    since = float(request.args.get('since', 0))
+    new_events = [e for e in live_events if e["timestamp"] > since]
+    return jsonify({"events": new_events})
 
 if __name__ == '__main__':
     print("Starting Piper TTS Server on port 5000...")

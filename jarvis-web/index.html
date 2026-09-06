@@ -131,21 +131,27 @@
         </div>
         <div class="modal-body">
           <div class="form-group">
-            <label for="api-key">GROQ UPLINK KEY</label>
-            <input type="password" id="api-key" placeholder="gsk_..." />
+            <label for="api-url">LOCAL AI ENDPOINT (URL)</label>
+            <input type="text" id="api-url" placeholder="http://127.0.0.1:8080/v1" />
+            <small>Default: http://127.0.0.1:8080/v1 (start_local_ai.bat) atau http://127.0.0.1:11434/v1</small>
           </div>
           <div class="form-group">
-            <label for="ai-model">NEURAL NETWORK MODEL</label>
-            <select id="ai-model">
-              <option value="qwen/qwen3.6-27b">Qwen 3.6 27B</option>
-              <option value="openai/gpt-oss-20b">GPT OSS 20B</option>
-              <option value="openai/gpt-oss-120b">GPT OSS 120B</option>
-              <option value="groq/compound">Groq Compound</option>
-            </select>
+            <label for="ai-model">NEURAL MODEL IDENTIFIER</label>
+            <input type="text" id="ai-model" list="model-presets" placeholder="Qwen2.5-7B-Instruct" />
+            <datalist id="model-presets">
+              <option value="Qwen2.5-7B-Instruct">Qwen 2.5 7B Instruct (Local GGUF)</option>
+              <option value="llama3.2:3b">LLaMA 3.2 3B</option>
+              <option value="qwen2.5:7b">Qwen 2.5 7B (Ollama)</option>
+              <option value="llama3:8b">LLaMA 3 8B</option>
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label for="api-key">API KEY (OPTIONAL)</label>
+            <input type="password" id="api-key" placeholder="Kosongkan jika menggunakan server lokal" />
           </div>
           <div class="form-group">
             <label for="system-prompt">CORE DIRECTIVES</label>
-            <textarea id="system-prompt" rows="3">You are J.A.R.V.I.S, an advanced AI assistant. You are highly capable, concise, and helpful. Always address the user politely.</textarea>
+            <textarea id="system-prompt" rows="3">You are J.A.R.V.I.S, an advanced AI assistant. You speak like a composed, witty British assistant. CRITICAL: You must ALWAYS respond strictly in English, regardless of whatever language the user speaks (e.g. Indonesian). Understand the user completely, but always reply in English.</textarea>
           </div>
         </div>
         <div class="modal-footer">

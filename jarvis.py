@@ -14,10 +14,12 @@ import pyttsx3
 import whisper
 import sounddevice as sd
 import ollama
+import requests
+import re
 from config import (
     MODEL, WAKE_WORDS, MEMORY_LIMIT, SPEECH_RATE, SPEECH_VOLUME,
     MIC_ENERGY_THRESHOLD, MIC_PAUSE_THRESHOLD, MIC_LISTEN_TIMEOUT,
-    MIC_PHRASE_LIMIT, SYSTEM_PROMPT
+    MIC_PHRASE_LIMIT, SYSTEM_PROMPT, LOCAL_AI_URL
 )
 
 MEMORY_FILE  = "memory.json"
@@ -327,11 +329,34 @@ def ask_jarvis(user_input):
     conversation_history.append({"role": "user", "content": user_input})
     messages = [{"role": "system", "content": SYSTEM_PROMPT}] + conversation_history
 
+    print("  [Thinking...]", end="", flush=True)
+
+    # 1. Coba hubungi server AI lokal (Qwen2.5-7B via llama-server port 8080)
     try:
-        print("  [Thinking...]", end="", flush=True)
+        endpoint = f"{LOCAL_AI_URL.rstrip('/')}/chat/completions"
+        res = requests.post(endpoint, json={
+            "model": "Qwen2.5-7B-Instruct",
+            "messages": messages,
+            "temperature": 0.7,
+            "max_tokens": 180
+        }, timeout=60)
+        if res.status_code == 200:
+            data = res.json()
+            reply = data["choices"][0]["message"]["content"].strip()
+            reply = re.sub(r'<think>[\s\S]*?</think>', '', reply).strip()
+            print(" Done (Local AI).")
+            conversation_history.append({"role": "assistant", "content": reply})
+            conversation_history = trim_memory(conversation_history)
+            save_memory(conversation_history)
+            return reply
+    except Exception:
+        pass
+
+    # 2. Fallback ke Ollama
+    try:
         response = ollama.chat(model=MODEL, messages=messages)
         reply = response["message"]["content"].strip()
-        print(" Done.")
+        print(" Done (Ollama).")
         conversation_history.append({"role": "assistant", "content": reply})
         conversation_history = trim_memory(conversation_history)
         save_memory(conversation_history)
@@ -340,7 +365,7 @@ def ask_jarvis(user_input):
         print(f"\n  [ERROR] {e}")
         if conversation_history and conversation_history[-1]["role"] == "user":
             conversation_history.pop()
-        return "My core systems encountered an issue. Please ensure Ollama is running."
+        return "My core systems encountered an issue. Please ensure the local AI server or Ollama is running."
 
 # ── Shutdown ──────────────────────────────────────────────────────
 def shutdown():

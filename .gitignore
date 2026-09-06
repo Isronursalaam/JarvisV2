@@ -37,3 +37,7 @@ jarvis-web/node_modules/
 
 # Server Temps
 temp_audio/
+
+# Local AI Models and Binaries (too large for GitHub)
+*.gguf
+llama-bin/

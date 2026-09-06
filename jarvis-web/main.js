@@ -1,8 +1,20 @@
 // --- Configuration and State ---
+const DEFAULT_SYSTEM_PROMPT = 'You are J.A.R.V.I.S, an advanced AI assistant with the verbal manner and personality of JARVIS from the Iron Man films. Speak like a highly capable, calm, and composed British assistant. CRITICAL LANGUAGE RULE: You must ALWAYS respond strictly in English. Regardless of whatever language the user speaks (for example, if the user speaks Indonesian), understand their message completely, but ALWAYS formulate your entire spoken reply in English. Never answer in Indonesian or any other language under any circumstance. Keep responses concise (two to three sentences) unless detail is requested. Address the user naturally as "sir".';
+
+function getInitialSystemPrompt() {
+  const saved = localStorage.getItem('jarvis_systemPrompt');
+  if (!saved || saved.includes('Always address the user politely.')) {
+    localStorage.setItem('jarvis_systemPrompt', DEFAULT_SYSTEM_PROMPT);
+    return DEFAULT_SYSTEM_PROMPT;
+  }
+  return saved;
+}
+
 const state = {
+  apiUrl: localStorage.getItem('jarvis_apiUrl') || 'http://127.0.0.1:8080/v1',
+  model: localStorage.getItem('jarvis_model') || 'Qwen2.5-7B-Instruct',
   apiKey: localStorage.getItem('jarvis_apiKey') || '',
-  model: localStorage.getItem('jarvis_model') || 'qwen/qwen3.6-27b',
-  systemPrompt: localStorage.getItem('jarvis_systemPrompt') || 'You are J.A.R.V.I.S, an advanced AI assistant. You are highly capable, concise, and helpful. Always address the user politely.',
+  systemPrompt: getInitialSystemPrompt(),
   isListening: false,
   isSpeaking: false,
   chatHistory: [] // Store previous context if needed
@@ -25,20 +37,19 @@ const settingsBtn = document.getElementById('settings-btn');
 const settingsModal = document.getElementById('settings-modal');
 const closeSettingsBtn = document.getElementById('close-settings');
 const saveSettingsBtn = document.getElementById('save-settings');
+const apiUrlInput = document.getElementById('api-url');
 const apiKeyInput = document.getElementById('api-key');
 const modelSelect = document.getElementById('ai-model');
 const systemPromptInput = document.getElementById('system-prompt');
 
 // --- Initialization ---
 function init() {
-  apiKeyInput.value = state.apiKey;
-  modelSelect.value = state.model;
-  systemPromptInput.value = state.systemPrompt;
+  if (apiUrlInput) apiUrlInput.value = state.apiUrl;
+  if (apiKeyInput) apiKeyInput.value = state.apiKey;
+  if (modelSelect) modelSelect.value = state.model;
+  if (systemPromptInput) systemPromptInput.value = state.systemPrompt;
   
-  if (!state.apiKey) {
-    settingsModal.classList.add('show');
-    appendMessage('system', 'WARNING: API KEY MISSING. PLEASE CONFIGURE OVERRIDE.');
-  }
+  statusIndicator.textContent = `ONLINE (AI: ${state.model})`;
 
   // Start HUD Clock
   updateClock();
@@ -64,19 +75,18 @@ closeSettingsBtn.addEventListener('click', () => {
 });
 
 saveSettingsBtn.addEventListener('click', () => {
+  state.apiUrl = apiUrlInput.value.trim() || 'http://127.0.0.1:8080/v1';
+  state.model = modelSelect.value.trim() || 'Qwen2.5-7B-Instruct';
   state.apiKey = apiKeyInput.value.trim();
-  state.model = modelSelect.value;
   state.systemPrompt = systemPromptInput.value.trim();
   
-  localStorage.setItem('jarvis_apiKey', state.apiKey);
+  localStorage.setItem('jarvis_apiUrl', state.apiUrl);
   localStorage.setItem('jarvis_model', state.model);
+  localStorage.setItem('jarvis_apiKey', state.apiKey);
   localStorage.setItem('jarvis_systemPrompt', state.systemPrompt);
   
   settingsModal.classList.remove('show');
-  
-  if (state.apiKey) {
-    statusIndicator.textContent = 'Settings saved. Ready.';
-  }
+  statusIndicator.textContent = `Protocols saved. Neural Core: ${state.model}`;
 });
 
 // --- Speech Synthesis (TTS) via Local Backend ---
@@ -128,74 +138,97 @@ function stopVisualizer() {
   }
 }
 
-async function speakText(text) {
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio = null;
-    stopVisualizer();
-  }
-  
-  if (!text) return;
-  
-  state.isSpeaking = true;
-  statusIndicator.textContent = 'Generating Voice...';
-  
-  try {
-    const response = await fetch('http://localhost:5000/tts', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ text: text })
-    });
-    
-    if (!response.ok) {
-      throw new Error('TTS Backend failed');
+function speakText(text) {
+  return new Promise(async (resolve) => {
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio = null;
+      stopVisualizer();
     }
     
-    const audioBlob = await response.blob();
-    const audioUrl = URL.createObjectURL(audioBlob);
-    
-    currentAudio = new Audio(audioUrl);
-    currentAudio.crossOrigin = "anonymous";
-    
-    // Setup AudioContext for Visualizer
-    if (!audioContext) {
-      audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    }
-    if (audioContext.state === 'suspended') {
-      await audioContext.resume();
+    if (!text) {
+      state.isSpeaking = false;
+      return resolve();
     }
     
-    if (!analyser) {
-      analyser = audioContext.createAnalyser();
-      analyser.fftSize = 256;
-    }
+    state.isSpeaking = true;
+    statusIndicator.textContent = 'Generating Voice...';
     
-    // Connect audio to analyser
-    const source = audioContext.createMediaElementSource(currentAudio);
-    source.connect(analyser);
-    analyser.connect(audioContext.destination);
-    
-    currentAudio.onplay = () => {
-      statusIndicator.textContent = 'Speaking...';
-      startVisualizer();
-    };
-    
-    currentAudio.onended = () => {
+    try {
+      const response = await fetch('http://localhost:5000/tts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ text: text })
+      });
+      
+      if (!response.ok) {
+        throw new Error('TTS Backend failed');
+      }
+      
+      const audioBlob = await response.blob();
+      const audioUrl = URL.createObjectURL(audioBlob);
+      
+      currentAudio = new Audio(audioUrl);
+      currentAudio.crossOrigin = "anonymous";
+      
+      // Setup AudioContext for Visualizer
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioContext.state === 'suspended') {
+        await audioContext.resume();
+      }
+      
+      if (!analyser) {
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
+      }
+      
+      try {
+        const source = audioContext.createMediaElementSource(currentAudio);
+        source.connect(analyser);
+        analyser.connect(audioContext.destination);
+      } catch (audioErr) {
+        // Ignore if already connected
+      }
+      
+      currentAudio.onplay = () => {
+        statusIndicator.textContent = 'Speaking...';
+        startVisualizer();
+      };
+      
+      currentAudio.onended = () => {
+        state.isSpeaking = false;
+        statusIndicator.textContent = 'Idle';
+        stopVisualizer();
+        resolve();
+      };
+      
+      currentAudio.onerror = () => {
+        state.isSpeaking = false;
+        statusIndicator.textContent = 'Idle';
+        stopVisualizer();
+        resolve();
+      };
+      
+      currentAudio.play().catch(err => {
+        console.warn('Audio play notice:', err);
+        state.isSpeaking = false;
+        statusIndicator.textContent = 'Idle';
+        stopVisualizer();
+        resolve();
+      });
+      
+    } catch (err) {
+      console.error('TTS Error:', err);
       state.isSpeaking = false;
       statusIndicator.textContent = 'Idle';
       stopVisualizer();
-    };
-    
-    currentAudio.play();
-    
-  } catch (err) {
-    console.error('TTS Error:', err);
-    state.isSpeaking = false;
-    statusIndicator.textContent = 'Idle';
-    stopVisualizer();
-  }
+      resolve();
+    }
+  });
 }
 
 // --- Speech Recognition (STT) ---
@@ -267,9 +300,10 @@ function appendMessage(role, text) {
   bubbleDiv.textContent = role === 'system' ? '> ' + text : text;
   
   messageDiv.appendChild(bubbleDiv);
-  
   chatContainer.appendChild(messageDiv);
-  chatContainer.scrollTop = chatContainer.scrollHeight;
+  requestAnimationFrame(() => {
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+  });
 }
 
 function appendTypingIndicator() {
@@ -282,9 +316,10 @@ function appendTypingIndicator() {
   bubbleDiv.innerHTML = '> PROCESSING DATA...';
   
   indicatorDiv.appendChild(bubbleDiv);
-  
   chatContainer.appendChild(indicatorDiv);
-  chatContainer.scrollTop = chatContainer.scrollHeight;
+  requestAnimationFrame(() => {
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+  });
 }
 
 function removeTypingIndicator() {
@@ -294,14 +329,15 @@ function removeTypingIndicator() {
   }
 }
 
-// --- Groq API Logic ---
-async function fetchGroqResponse(userMessage) {
-  if (!state.apiKey) {
-    settingsModal.classList.add('show');
-    throw new Error('API Key missing');
-  }
-
-  const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
+// --- Local AI API Logic ---
+async function fetchLocalAiResponse(userMessage) {
+  let baseUrl = (state.apiUrl || 'http://127.0.0.1:8080/v1').trim();
+  if (baseUrl.endsWith('/')) baseUrl = baseUrl.slice(0, -1);
+  
+  // Format OpenAI-compatible chat completions endpoint
+  const endpoint = baseUrl.endsWith('/chat/completions')
+    ? baseUrl
+    : (baseUrl.endsWith('/v1') ? `${baseUrl}/chat/completions` : `${baseUrl}/v1/chat/completions`);
   
   // Format messages
   const messages = [
@@ -310,15 +346,19 @@ async function fetchGroqResponse(userMessage) {
     { role: 'user', content: userMessage }
   ];
 
+  const headers = {
+    'Content-Type': 'application/json'
+  };
+  if (state.apiKey && state.apiKey.trim()) {
+    headers['Authorization'] = `Bearer ${state.apiKey.trim()}`;
+  }
+
   try {
     const response = await fetch(endpoint, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${state.apiKey}`,
-        'Content-Type': 'application/json'
-      },
+      headers: headers,
       body: JSON.stringify({
-        model: state.model,
+        model: state.model || 'Qwen2.5-7B-Instruct',
         messages: messages,
         temperature: 0.7,
         max_tokens: 1024
@@ -326,8 +366,12 @@ async function fetchGroqResponse(userMessage) {
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error?.message || 'API request failed');
+      let errMsg = `HTTP ${response.status} ${response.statusText}`;
+      try {
+        const errorData = await response.json();
+        errMsg = errorData.error?.message || errorData.message || errMsg;
+      } catch (e) {}
+      throw new Error(errMsg);
     }
 
     const data = await response.json();
@@ -336,7 +380,7 @@ async function fetchGroqResponse(userMessage) {
     // Remove <think> blocks (often used by reasoning models like Qwen)
     assistantReply = assistantReply.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
     
-    // Update history (keep last 10 messages to save tokens)
+    // Update history (keep last 10 messages to save context)
     state.chatHistory.push({ role: 'user', content: userMessage });
     state.chatHistory.push({ role: 'assistant', content: assistantReply });
     if (state.chatHistory.length > 10) {
@@ -346,7 +390,10 @@ async function fetchGroqResponse(userMessage) {
     return assistantReply;
     
   } catch (error) {
-    console.error('Groq API Error:', error);
+    console.error('Local AI Error:', error);
+    if (error.message.includes('Failed to fetch') || error.name === 'TypeError') {
+      throw new Error(`Tidak dapat terhubung ke AI Lokal di ${baseUrl}. Pastikan server AI lokal sudah dinyalakan (start_local_ai.bat).`);
+    }
     throw error;
   }
 }
@@ -355,11 +402,6 @@ async function fetchGroqResponse(userMessage) {
 async function handleSend() {
   const text = textInput.value.trim();
   if (!text) return;
-  
-  if (!state.apiKey) {
-    settingsModal.classList.add('show');
-    return;
-  }
   
   // Clear input
   textInput.value = '';
@@ -372,8 +414,8 @@ async function handleSend() {
   statusIndicator.textContent = 'Thinking...';
   
   try {
-    // Call API
-    const responseText = await fetchGroqResponse(text);
+    // Call Local AI
+    const responseText = await fetchLocalAiResponse(text);
     
     // Remove indicator
     removeTypingIndicator();
@@ -387,8 +429,8 @@ async function handleSend() {
     
   } catch (error) {
     removeTypingIndicator();
-    appendMessage('system', `Error: ${error.message}. Please check your API key and connection.`);
-    statusIndicator.textContent = 'Error occurred';
+    appendMessage('system', `Error: ${error.message}`);
+    statusIndicator.textContent = 'Neural link offline';
   }
 }
 
@@ -401,3 +443,74 @@ textInput.addEventListener('keypress', (e) => {
 
 // Run init
 init();
+
+// --- Live Chat Sync for TikTok Live / OBS ---
+let lastLiveEventTimestamp = Date.now() / 1000 - 3;
+let isProcessingLiveQueue = false;
+const liveQueue = [];
+const seenEventIds = new Set();
+
+async function pollLiveEvents() {
+  try {
+    const res = await fetch(`http://localhost:5000/api/live_chat?since=${lastLiveEventTimestamp}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.events && data.events.length > 0) {
+        for (const ev of data.events) {
+          if (ev.timestamp > lastLiveEventTimestamp) {
+            lastLiveEventTimestamp = ev.timestamp;
+          }
+          if (!seenEventIds.has(ev.id)) {
+            seenEventIds.add(ev.id);
+            if (seenEventIds.size > 200) {
+              const [first] = seenEventIds;
+              seenEventIds.delete(first);
+            }
+            liveQueue.push(ev);
+          }
+        }
+        
+        // Jaga agar antrean tidak tertinggal siaran langsung: simpan maksimal 2 pesan terbaru
+        if (liveQueue.length > 2) {
+          liveQueue.splice(0, liveQueue.length - 2);
+        }
+        
+        processNextLiveEvent();
+      }
+    }
+  } catch (err) {
+    // Silent fail if server_tts is not running
+  }
+}
+
+async function processNextLiveEvent() {
+  if (isProcessingLiveQueue || liveQueue.length === 0 || state.isSpeaking) return;
+  isProcessingLiveQueue = true;
+  
+  const event = liveQueue.shift();
+  if (!event) {
+    isProcessingLiveQueue = false;
+    return;
+  }
+  
+  if (event.type === 'gift') {
+    appendMessage('user', `[TIKTOK GIFT] @${event.user}: ${event.comment}`);
+  } else {
+    appendMessage('user', `[TIKTOK] @${event.user}: "${event.comment}"`);
+  }
+  
+  appendMessage('system', event.reply);
+  
+  try {
+    await speakText(event.reply);
+  } finally {
+    // Jeda 800ms sebelum membacakan pesan berikutnya
+    await new Promise(r => setTimeout(r, 800));
+    isProcessingLiveQueue = false;
+    processNextLiveEvent();
+  }
+}
+
+// Start polling for live events setiap 1 detik
+setInterval(pollLiveEvents, 1000);
+
